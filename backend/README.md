@@ -39,12 +39,13 @@ python -m backend.seed
 ```
 
 Scriptul creează conturile `admin.demo@example.com`, `editor.demo@example.com` și
-`reader.demo@example.com`, plus resurse demonstrative cu categorii, etichete, atribute,
-atașament și o rezervare viitoare. Pentru emailuri diferite, setează `SEED_ADMIN_EMAIL`,
-`SEED_EDITOR_EMAIL` și `SEED_READER_EMAIL`. Parolele nu sunt salvate în cod; conturile
-deja existente nu își schimbă parola la rerulare. Seed-ul este idempotent și nu șterge
-sau suprascrie resursele existente. Pentru prima pornire, `ADMIN_EMAIL` și `ADMIN_PASSWORD`
-pot fi folosite în locul contului demo admin.
+`reader.demo@example.com`, plus cel puțin 5 resurse pentru fiecare categorie și subcategorie.
+Numele, descrierile și metadatele demo sunt scrise fara diacritice. Pentru emailuri diferite,
+setează `SEED_ADMIN_EMAIL`, `SEED_EDITOR_EMAIL` și `SEED_READER_EMAIL`. Parolele nu sunt
+salvate în cod; conturile deja existente nu își schimbă parola la rerulare. Seed-ul este
+idempotent: actualizează resursele și metadatele proprii, cu identificatori `DEMO-*`, dar
+nu șterge și nu modifică celelalte resurse. Pentru contul admin pot fi folosite și
+`ADMIN_EMAIL`/`ADMIN_PASSWORD`.
 
 ## Configurare (`backend/.env`)
 
