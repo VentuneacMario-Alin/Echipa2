@@ -35,7 +35,7 @@ class BookingLogicTests(unittest.TestCase):
                 name="Alice",
                 email="alice-booking@example.com",
                 password_hash=hash_password("secret123"),
-                role="cititor",
+                role="client",
             )
             db.add(user)
             db.commit()

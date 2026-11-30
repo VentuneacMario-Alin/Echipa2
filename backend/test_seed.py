@@ -18,7 +18,7 @@ from backend.models import (  # noqa: E402
     User,
 )
 from backend.seed import seed_demo_data  # noqa: E402
-from backend.security import verify_password  # noqa: E402
+from backend.security import hash_password, verify_password  # noqa: E402
 
 
 class SeedTests(unittest.TestCase):
@@ -32,11 +32,19 @@ class SeedTests(unittest.TestCase):
             "admin_password": "admin-pass-123",
             "editor_email": "editor.demo@example.com",
             "editor_password": "editor-pass-123",
-            "reader_email": "reader.demo@example.com",
-            "reader_password": "reader-pass-123",
+            "client_email": "client.demo@example.com",
+            "client_password": "client-pass-123",
         }
 
         with SessionLocal.begin() as db:
+            db.add(
+                User(
+                    name="Cititor demo",
+                    email="reader.demo@example.com",
+                    password_hash=hash_password(credentials["client_password"]),
+                    role="cititor",
+                )
+            )
             legacy_root = Category(name="Informatică")
             biology = Category(name="Biologie")
             sport = Category(name="Sport")
@@ -107,8 +115,11 @@ class SeedTests(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count()).select_from(Booking)), 1)
             self.assertEqual(
                 {user.role for user in db.scalars(select(User)).all()},
-                {"admin", "editor", "cititor"},
+                {"admin", "editor", "client"},
             )
+            client = db.scalar(select(User).where(User.email == "client.demo@example.com"))
+            self.assertEqual(client.name, "Client demo")
+            self.assertIsNone(db.scalar(select(User.id).where(User.email == "reader.demo@example.com")))
             seed_resources = db.scalars(
                 select(Resource).where(Resource.identifier.like("DEMO-%"))
             ).all()
@@ -139,7 +150,7 @@ class SeedTests(unittest.TestCase):
             )
             self.assertTrue(all(item.title.isascii() for item in db.scalars(select(ResourceAttachment)).all()))
             self.assertTrue(all((item.notes or "").isascii() for item in db.scalars(select(Booking)).all()))
-            for role in ("admin", "editor", "reader"):
+            for role in ("admin", "editor", "client"):
                 self.assertTrue(
                     verify_password(credentials[f"{role}_password"], original_hashes[credentials[f"{role}_email"]])
                 )

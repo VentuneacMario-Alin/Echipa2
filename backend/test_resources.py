@@ -18,12 +18,12 @@ class ResourceTests(unittest.TestCase):
         Base.metadata.create_all(bind=engine)
         with SessionLocal() as db:
             db.add(User(name="E", email="e@example.com", password_hash=hash_password("parola1234"), role="editor"))
-            db.add(User(name="C", email="c@example.com", password_hash=hash_password("parola1234"), role="cititor"))
+            db.add(User(name="C", email="c@example.com", password_hash=hash_password("parola1234"), role="client"))
             db.commit()
         self.editor = TestClient(app)
         self.editor.post("/auth/login", json={"email": "e@example.com", "password": "parola1234"})
-        self.reader = TestClient(app)
-        self.reader.post("/auth/login", json={"email": "c@example.com", "password": "parola1234"})
+        self.client = TestClient(app)
+        self.client.post("/auth/login", json={"email": "c@example.com", "password": "parola1234"})
         self.type_id = self.editor.post("/resources/catalog/types", json={"name": "Echipament"}).json()["id"]
 
     def create(self, **extra):
@@ -34,8 +34,8 @@ class ResourceTests(unittest.TestCase):
         anonymous = TestClient(app)
         self.assertEqual(anonymous.get(f"/resources/{resource_id}").status_code, 200)
         self.assertEqual(anonymous.post("/resources", json={"name": "x", "type_id": self.type_id}).status_code, 401)
-        self.assertEqual(self.reader.post("/resources", json={"name": "x", "type_id": self.type_id}).status_code, 403)
-        self.assertEqual(self.reader.delete(f"/resources/{resource_id}").status_code, 403)
+        self.assertEqual(self.client.post("/resources", json={"name": "x", "type_id": self.type_id}).status_code, 403)
+        self.assertEqual(self.client.delete(f"/resources/{resource_id}").status_code, 403)
 
     def test_create_read_update_cycle(self):
         created = self.create(

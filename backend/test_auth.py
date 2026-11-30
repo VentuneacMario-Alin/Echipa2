@@ -29,11 +29,11 @@ class AuthTests(unittest.TestCase):
         response = self.client.get("/auth/me")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["email"], "ana@example.com")
-        self.assertEqual(response.json()["role"], "cititor")
+        self.assertEqual(response.json()["role"], "client")
 
     def test_register_cannot_choose_admin_role(self):
         body = {"name": "X", "email": "x@example.com", "password": "parola1234", "role": "admin"}
-        self.assertEqual(self.client.post("/auth/register", json=body).json()["role"], "cititor")
+        self.assertEqual(self.client.post("/auth/register", json=body).json()["role"], "client")
 
     def test_duplicate_email_and_wrong_password(self):
         self.register_and_login()
