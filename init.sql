@@ -44,7 +44,7 @@ $$ LANGUAGE plpgsql;
 -- ---------------------------------------------------------------------
 CREATE TABLE roles (
     id          SMALLSERIAL PRIMARY KEY,
-    code        VARCHAR(30)  NOT NULL UNIQUE,      -- 'admin', 'editor', 'cititor'
+    code        VARCHAR(30)  NOT NULL UNIQUE,      -- 'admin', 'editor', 'client'
     name        VARCHAR(60)  NOT NULL,
     description TEXT
 );
@@ -207,7 +207,7 @@ LEFT JOIN users u      ON u.id = r.owner_id;
 INSERT INTO roles (code, name, description) VALUES
     ('admin',   'Administrator', 'Gestionează utilizatori, categorii și toate resursele'),
     ('editor',  'Editor',        'Poate adăuga și modifica resurse'),
-    ('cititor', 'Cititor',       'Poate doar consulta și căuta resurse');
+    ('client',  'Client',        'Poate consulta, căuta și rezerva resurse');
 
 INSERT INTO resource_types (name, description) VALUES
     ('Echipament',    'Aparatură și dispozitive de laborator'),
