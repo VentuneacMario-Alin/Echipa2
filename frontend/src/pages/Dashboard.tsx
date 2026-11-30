@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api } from "../api.ts";
+import { api, apiPaginated } from "../api.ts";
 import { useAuth } from "../AuthContext.tsx";
 import CategoryDialog from "../components/CategoryDialog.tsx";
 import Navbar from "../components/Navbar.tsx";
@@ -14,7 +14,7 @@ export default function Dashboard() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [recentResources, setRecentResources] = useState<Resource[]>([]);
-  const [allResources, setAllResources] = useState<Resource[]>([]);
+  const [categoryCounts, setCategoryCounts] = useState<Map<number, number>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -34,16 +34,25 @@ export default function Dashboard() {
     setLoading(true);
     setError("");
     try {
-      const [cats, tagList, recent, catalogSlice] = await Promise.all([
+      const [cats, tagList, recent] = await Promise.all([
         api<Category[]>("/resources/catalog/categories"),
         api<string[]>("/resources/catalog/tags"),
         api<Resource[]>("/resources?sort=created_at&order=desc&limit=4"),
-        api<Resource[]>("/resources?limit=100"),
       ]);
-      setCategories(cats || []);
+      const categoryList = cats || [];
+      const rootCategories = categoryList.filter((item) => item.parent_id === null);
+      const visibleCategories = (rootCategories.length > 0 ? rootCategories : categoryList).slice(0, 8);
+      const counts = await Promise.all(
+        visibleCategories.map(async (category) => {
+          const query = new URLSearchParams({ category_id: String(category.id), limit: "1" });
+          const result = await apiPaginated<Resource>(`/resources?${query.toString()}`);
+          return [category.id, result.total] as const;
+        })
+      );
+      setCategories(categoryList);
       setTags(tagList || []);
       setRecentResources(recent || []);
-      setAllResources(catalogSlice || []);
+      setCategoryCounts(new Map(counts));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Nu am putut încărca datele bibliotecii.");
     } finally {
@@ -54,16 +63,6 @@ export default function Dashboard() {
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  const categoryCounts = useMemo(() => {
-    const counts = new Map<number, number>();
-    for (const item of allResources) {
-      if (item.category_id !== null) {
-        counts.set(item.category_id, (counts.get(item.category_id) || 0) + 1);
-      }
-    }
-    return counts;
-  }, [allResources]);
 
   const rootCategories = useMemo(
     () => categories.filter((item) => item.parent_id === null),
