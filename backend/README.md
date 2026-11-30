@@ -34,18 +34,20 @@ Din rădăcina repository-ului, setează parolele conturilor demo și rulează s
 ```powershell
 $env:SEED_ADMIN_PASSWORD = "o-parola-admin-de-cel-putin-8-caractere"
 $env:SEED_EDITOR_PASSWORD = "o-parola-editor-de-cel-putin-8-caractere"
-$env:SEED_READER_PASSWORD = "o-parola-cititor-de-cel-putin-8-caractere"
+$env:SEED_CLIENT_PASSWORD = "o-parola-client-de-cel-putin-8-caractere"
 python -m backend.seed
 ```
 
 Scriptul creează conturile `admin.demo@example.com`, `editor.demo@example.com` și
-`reader.demo@example.com`, plus cel puțin 5 resurse pentru fiecare categorie și subcategorie.
+`client.demo@example.com`, plus cel puțin 5 resurse pentru fiecare categorie și subcategorie.
 Numele, descrierile și metadatele demo sunt scrise fara diacritice. Pentru emailuri diferite,
-setează `SEED_ADMIN_EMAIL`, `SEED_EDITOR_EMAIL` și `SEED_READER_EMAIL`. Parolele nu sunt
+setează `SEED_ADMIN_EMAIL`, `SEED_EDITOR_EMAIL` și `SEED_CLIENT_EMAIL`. Parolele nu sunt
 salvate în cod; conturile deja existente nu își schimbă parola la rerulare. Seed-ul este
 idempotent: actualizează resursele și metadatele proprii, cu identificatori `DEMO-*`, dar
 nu șterge și nu modifică celelalte resurse. Pentru contul admin pot fi folosite și
 `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
+La migrare, rolurile `cititor` existente devin `client`; contul demo `reader.demo@example.com`
+este redenumit `client.demo@example.com` fără schimbarea parolei, dacă noua adresă nu este deja folosită.
 
 ## Configurare (`backend/.env`)
 
@@ -60,7 +62,7 @@ nu șterge și nu modifică celelalte resurse. Pentru contul admin pot fi folosi
 
 ## Roluri
 
-- **cititor** (implicit la înregistrare): poate vedea, căuta și filtra resursele.
+- **client** (implicit la înregistrare): poate vedea, căuta, filtra și rezerva resurse; poate anula propriile rezervări.
 - **editor**: în plus, adaugă/modifică/șterge resurse, categorii și tipuri.
 - **admin**: în plus, administrează utilizatorii (`/users`).
 

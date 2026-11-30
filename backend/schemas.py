@@ -8,11 +8,11 @@ class RegisterRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
-    role: str = Field(default="cititor", pattern="^(admin|editor|cititor)$")
+    role: str = Field(default="client", pattern="^(admin|editor|client)$")
 
     @model_validator(mode="after")
     def enforce_default_role(self):
-        self.role = "cititor"
+        self.role = "client"
         return self
 
 
@@ -32,7 +32,7 @@ class UserResponse(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    role: str | None = Field(default=None, pattern="^(admin|editor|cititor)$")
+    role: str | None = Field(default=None, pattern="^(admin|editor|client)$")
     is_active: bool | None = None
 
 

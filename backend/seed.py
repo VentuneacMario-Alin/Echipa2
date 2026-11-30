@@ -59,6 +59,9 @@ LEGACY_TYPE_DESCRIPTIONS = {
 LEGACY_BOOKING_NOTE = "Rezervare demonstrativă generată de seed."
 SEED_BOOKING_NOTE = "Rezervare demonstrativa generata de seed."
 LEGACY_DEMO_TAGS = ("informatică", "analiză", "documentație", "statistică")
+LEGACY_CLIENT_ROLE = "cititor"
+LEGACY_CLIENT_EMAIL = "reader.demo@example.com"
+CLIENT_DEMO_EMAIL = "client.demo@example.com"
 
 
 @dataclass(frozen=True)
@@ -222,6 +225,15 @@ def _rename_resource_type(db: Session, old_name: str, new_name: str) -> None:
 
 
 def seed_catalog(db: Session) -> None:
+    db.execute(update(User).where(User.role == LEGACY_CLIENT_ROLE).values(role="client"))
+    legacy_client = db.scalar(select(User).where(func.lower(User.email) == LEGACY_CLIENT_EMAIL))
+    client_account = db.scalar(select(User.id).where(func.lower(User.email) == CLIENT_DEMO_EMAIL))
+    if legacy_client is not None and client_account is None:
+        legacy_client.email = CLIENT_DEMO_EMAIL
+        if legacy_client.name == "Cititor demo":
+            legacy_client.name = "Client demo"
+    db.flush()
+
     for old_name, new_name, parent_name in CATEGORY_RENAMES:
         _rename_category(db, old_name, new_name, parent_name)
         db.flush()
@@ -343,16 +355,16 @@ def seed_demo_data(
     admin_password: str,
     editor_email: str,
     editor_password: str,
-    reader_email: str,
-    reader_password: str,
+    client_email: str,
+    client_password: str,
 ) -> int:
     seed_catalog(db)
     admin = _seed_user(db, "Administrator demo", admin_email, "admin", admin_password)
     editor = _seed_user(db, "Editor demo", editor_email, "editor", editor_password)
-    reader = _seed_user(db, "Cititor demo", reader_email, "cititor", reader_password)
+    client = _seed_user(db, "Client demo", client_email, "client", client_password)
 
     resources = {
-        item.identifier: _seed_resource(db, item, reader, editor)
+        item.identifier: _seed_resource(db, item, client, editor)
         for item in DEMO_RESOURCES
     }
     for category in db.scalars(select(Category).order_by(Category.id)).all():
@@ -366,7 +378,7 @@ def seed_demo_data(
             existing = db.scalar(select(Resource).where(Resource.identifier == data.identifier))
             if existing is not None and existing.category_id == category.id:
                 continue
-            resources[data.identifier] = _seed_resource(db, data, reader, editor)
+            resources[data.identifier] = _seed_resource(db, data, client, editor)
             count = db.scalar(
                 select(func.count()).select_from(Resource).where(Resource.category_id == category.id)
             )
@@ -385,7 +397,7 @@ def seed_demo_data(
         booking_day = date.today() + timedelta(days=2)
         booking = Booking(
             resource_id=resources["DEMO-EQ-002"].id,
-            user_id=reader.id,
+            user_id=client.id,
             start_at=datetime.combine(booking_day, time(9), tzinfo=timezone.utc),
             end_at=datetime.combine(booking_day, time(12), tzinfo=timezone.utc),
             status="confirmed",
@@ -409,8 +421,11 @@ def main() -> None:
     emails = {
         "admin": os.getenv("SEED_ADMIN_EMAIL") or settings.admin_email or "admin.demo@example.com",
         "editor": os.getenv("SEED_EDITOR_EMAIL", "editor.demo@example.com"),
-        "reader": os.getenv("SEED_READER_EMAIL", "reader.demo@example.com"),
+        "client": os.getenv("SEED_CLIENT_EMAIL", CLIENT_DEMO_EMAIL),
     }
+    client_password = os.getenv("SEED_CLIENT_PASSWORD") or os.getenv("SEED_READER_PASSWORD")
+    if not client_password:
+        client_password = _required_password("SEED_CLIENT_PASSWORD")
     with SessionLocal.begin() as db:
         resource_count = seed_demo_data(
             db,
@@ -420,14 +435,14 @@ def main() -> None:
             ),
             editor_email=emails["editor"],
             editor_password=_required_password("SEED_EDITOR_PASSWORD"),
-            reader_email=emails["reader"],
-            reader_password=_required_password("SEED_READER_PASSWORD"),
+            client_email=emails["client"],
+            client_password=client_password,
         )
 
     print("Seed complete. Non-demo user and resource records were preserved.")
     print(f"Admin:  {emails['admin'].strip().lower()}")
     print(f"Editor: {emails['editor'].strip().lower()}")
-    print(f"Reader: {emails['reader'].strip().lower()}")
+    print(f"Client: {emails['client'].strip().lower()}")
     print(f"Demo resources: {resource_count}; category minimum: 5.")
 
 
