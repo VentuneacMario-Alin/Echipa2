@@ -27,6 +27,25 @@ Deschideți http://localhost:8000 în browser. Frontend-ul apelează API-ul pe a
 http://localhost:8080/docs, iar verificarea stării la `/health`.
 Baza de date implicită este SQLite (`research_resources.db`), creată automat la prima pornire, împreună cu tipurile de resurse și categoriile inițiale.
 
+## Date demonstrative
+
+Din rădăcina repository-ului, setează parolele conturilor demo și rulează seed-ul:
+
+```powershell
+$env:SEED_ADMIN_PASSWORD = "o-parola-admin-de-cel-putin-8-caractere"
+$env:SEED_EDITOR_PASSWORD = "o-parola-editor-de-cel-putin-8-caractere"
+$env:SEED_READER_PASSWORD = "o-parola-cititor-de-cel-putin-8-caractere"
+python -m backend.seed
+```
+
+Scriptul creează conturile `admin.demo@example.com`, `editor.demo@example.com` și
+`reader.demo@example.com`, plus resurse demonstrative cu categorii, etichete, atribute,
+atașament și o rezervare viitoare. Pentru emailuri diferite, setează `SEED_ADMIN_EMAIL`,
+`SEED_EDITOR_EMAIL` și `SEED_READER_EMAIL`. Parolele nu sunt salvate în cod; conturile
+deja existente nu își schimbă parola la rerulare. Seed-ul este idempotent și nu șterge
+sau suprascrie resursele existente. Pentru prima pornire, `ADMIN_EMAIL` și `ADMIN_PASSWORD`
+pot fi folosite în locul contului demo admin.
+
 ## Configurare (`backend/.env`)
 
 | Variabilă | Rol |
