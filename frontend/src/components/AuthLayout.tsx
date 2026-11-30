@@ -50,7 +50,7 @@ export default function AuthLayout({ eyebrow, title, intro, children, footer }: 
               </div>
               <div className="auth-highlight-item">
                 <span className="auth-highlight-dot" aria-hidden="true"></span>
-                <span>Administrare clară pe roluri (cititor, editor, admin)</span>
+                <span>Administrare clară pe roluri (client, editor, admin)</span>
               </div>
             </div>
           </aside>

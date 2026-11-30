@@ -23,13 +23,13 @@ class UserAdminTests(unittest.TestCase):
         Base.metadata.drop_all(bind=engine)
         Base.metadata.create_all(bind=engine)
         with SessionLocal() as db:
-            for role in ("admin", "editor", "cititor"):
+            for role in ("admin", "editor", "client"):
                 db.add(User(name=role, email=f"{role}@example.com",
                             password_hash=hash_password("parola1234"), role=role))
             db.commit()
         self.admin = login("admin@example.com")
         self.editor = login("editor@example.com")
-        self.reader = login("cititor@example.com")
+        self.client = login("client@example.com")
 
     def user_id(self, email):
         return next(u["id"] for u in self.admin.get("/users").json() if u["email"] == email)
@@ -41,12 +41,12 @@ class UserAdminTests(unittest.TestCase):
         self.assertNotIn("password_hash", self.admin.get("/users").json()[0])
 
     def test_admin_changes_role_and_new_permissions_apply(self):
-        reader_id = self.user_id("cititor@example.com")
+        client_id = self.user_id("client@example.com")
         body = {"name": "x", "type_id": 1}
-        self.assertEqual(self.reader.post("/resources", json=body).status_code, 403)
-        updated = self.admin.patch(f"/users/{reader_id}", json={"role": "editor"})
+        self.assertEqual(self.client.post("/resources", json=body).status_code, 403)
+        updated = self.admin.patch(f"/users/{client_id}", json={"role": "editor"})
         self.assertEqual(updated.json()["role"], "editor")
-        self.assertEqual(self.reader.post("/resources", json=body).status_code, 404)
+        self.assertEqual(self.client.post("/resources", json=body).status_code, 404)
 
     def test_deactivated_user_loses_access(self):
         editor_id = self.user_id("editor@example.com")
@@ -55,11 +55,11 @@ class UserAdminTests(unittest.TestCase):
 
     def test_invalid_updates(self):
         admin_id = self.user_id("admin@example.com")
-        self.assertEqual(self.admin.patch(f"/users/{admin_id}", json={"role": "cititor"}).status_code, 409)
+        self.assertEqual(self.admin.patch(f"/users/{admin_id}", json={"role": "client"}).status_code, 409)
         self.assertEqual(self.admin.patch(f"/users/{admin_id}", json={"is_active": False}).status_code, 409)
         self.assertEqual(self.admin.patch("/users/9999", json={"role": "editor"}).status_code, 404)
         self.assertEqual(self.admin.patch(f"/users/{admin_id}", json={"role": "superuser"}).status_code, 422)
-        self.assertEqual(self.editor.patch(f"/users/{admin_id}", json={"role": "cititor"}).status_code, 403)
+        self.assertEqual(self.editor.patch(f"/users/{admin_id}", json={"role": "client"}).status_code, 403)
 
 
 class AdminBootstrapTests(unittest.TestCase):

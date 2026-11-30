@@ -26,11 +26,11 @@ class CatalogTests(unittest.TestCase):
         Base.metadata.drop_all(bind=engine)
         Base.metadata.create_all(bind=engine)
         self.editor = make_client("editor", "editor@example.com")
-        self.reader = make_client("cititor", "reader@example.com")
+        self.client = make_client("client", "client@example.com")
 
-    def test_reader_cannot_modify_catalog(self):
-        self.assertEqual(self.reader.post("/resources/catalog/types", json={"name": "T"}).status_code, 403)
-        self.assertEqual(self.reader.delete("/resources/catalog/types/1").status_code, 403)
+    def test_client_cannot_modify_catalog(self):
+        self.assertEqual(self.client.post("/resources/catalog/types", json={"name": "T"}).status_code, 403)
+        self.assertEqual(self.client.delete("/resources/catalog/types/1").status_code, 403)
 
     def test_type_crud_and_duplicates(self):
         created = self.editor.post("/resources/catalog/types", json={"name": "Reactiv"}).json()
