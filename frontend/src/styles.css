@@ -1080,6 +1080,11 @@ svg {
   background: var(--navy-soft);
 }
 
+.calendar-day:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .calendar-day.is-outside {
   opacity: 0.35;
 }

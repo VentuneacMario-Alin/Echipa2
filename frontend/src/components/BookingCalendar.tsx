@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Booking } from "../types";
 
 interface BookingCalendarProps {
@@ -23,24 +23,22 @@ export default function BookingCalendar({ startDate, endDate, bookings, onSelect
     const base = startDate ? new Date(`${startDate}T00:00:00`) : new Date();
     return new Date(base.getFullYear(), base.getMonth(), 1);
   });
+  useEffect(() => {
+    if (!startDate) return;
+    const selected = new Date(`${startDate}T00:00:00`);
+    if (!Number.isNaN(selected.getTime())) {
+      setCursor(new Date(selected.getFullYear(), selected.getMonth(), 1));
+    }
+  }, [startDate]);
 
-  const bookedDays = useMemo(() => {
+  const bookedRanges = useMemo(() => {
     const active = bookings.filter((item) => ["pending", "confirmed", "active"].includes(item.status));
-    const days = new Set<string>();
-    for (const item of active) {
+    return active.flatMap((item) => {
       const start = new Date(item.start_at);
       const end = new Date(item.end_at);
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) continue;
-      const walk = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-      const limit = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-      let guard = 0;
-      while (walk <= limit && guard < 90) {
-        days.add(toIsoDate(walk));
-        walk.setDate(walk.getDate() + 1);
-        guard += 1;
-      }
-    }
-    return days;
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return [];
+      return [{ start: toIsoDate(start), end: toIsoDate(end) }];
+    });
   }, [bookings]);
 
   const cells = useMemo(() => {
@@ -68,11 +66,16 @@ export default function BookingCalendar({ startDate, endDate, bookings, onSelect
       onSelectRange(iso, iso);
       return;
     }
-    if (iso < startDate) {
-      onSelectRange(iso, startDate);
-    } else {
-      onSelectRange(startDate, iso);
+    const rangeStart = iso < startDate ? iso : startDate;
+    const rangeEnd = iso > startDate ? iso : startDate;
+    const overlapsBooking = bookedRanges.some(
+      (range) => range.start <= rangeEnd && range.end >= rangeStart
+    );
+    if (overlapsBooking) {
+      onSelectRange(iso, iso);
+      return;
     }
+    onSelectRange(rangeStart, rangeEnd);
   }
 
   return (
@@ -112,7 +115,7 @@ export default function BookingCalendar({ startDate, endDate, bookings, onSelect
           const isEnd = endDate === cell.iso;
           const isSelected = isStart || isEnd;
           const isInRange = Boolean(startDate && endDate && cell.iso > startDate && cell.iso < endDate);
-          const isBooked = bookedDays.has(cell.iso);
+          const isBooked = bookedRanges.some((range) => range.start <= cell.iso && range.end >= cell.iso);
           const isPast = cell.iso < todayIso;
           const classNames = ["calendar-day"];
           if (!cell.inMonth) classNames.push("is-outside");
@@ -125,7 +128,7 @@ export default function BookingCalendar({ startDate, endDate, bookings, onSelect
               key={cell.iso}
               type="button"
               className={classNames.join(" ")}
-              disabled={isPast}
+              disabled={isPast || isBooked}
               onClick={() => handleDayClick(cell.iso)}
               title={isBooked ? "Zi cu rezervare existentă" : cell.iso}
             >
