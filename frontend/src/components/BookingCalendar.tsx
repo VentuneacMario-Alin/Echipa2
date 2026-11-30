@@ -17,6 +17,11 @@ function toIsoDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function parseBookingDate(value: string): Date {
+  const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value);
+  return new Date(hasTimezone ? value : `${value}Z`);
+}
+
 export default function BookingCalendar({ startDate, endDate, bookings, onSelectRange }: BookingCalendarProps) {
   const todayIso = toIsoDate(new Date());
   const [cursor, setCursor] = useState<Date>(() => {
@@ -34,8 +39,8 @@ export default function BookingCalendar({ startDate, endDate, bookings, onSelect
   const bookedRanges = useMemo(() => {
     const active = bookings.filter((item) => ["pending", "confirmed", "active"].includes(item.status));
     return active.flatMap((item) => {
-      const start = new Date(item.start_at);
-      const end = new Date(item.end_at);
+      const start = parseBookingDate(item.start_at);
+      const end = parseBookingDate(item.end_at);
       if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return [];
       return [{ start: toIsoDate(start), end: toIsoDate(end) }];
     });
@@ -68,13 +73,6 @@ export default function BookingCalendar({ startDate, endDate, bookings, onSelect
     }
     const rangeStart = iso < startDate ? iso : startDate;
     const rangeEnd = iso > startDate ? iso : startDate;
-    const overlapsBooking = bookedRanges.some(
-      (range) => range.start <= rangeEnd && range.end >= rangeStart
-    );
-    if (overlapsBooking) {
-      onSelectRange(iso, iso);
-      return;
-    }
     onSelectRange(rangeStart, rangeEnd);
   }
 
@@ -128,9 +126,9 @@ export default function BookingCalendar({ startDate, endDate, bookings, onSelect
               key={cell.iso}
               type="button"
               className={classNames.join(" ")}
-              disabled={isPast || isBooked}
+              disabled={isPast}
               onClick={() => handleDayClick(cell.iso)}
-              title={isBooked ? "Zi cu rezervare existentă" : cell.iso}
+              title={isBooked ? "Zi cu rezervare existentă; alte intervale pot fi disponibile" : cell.iso}
             >
               {cell.day}
             </button>

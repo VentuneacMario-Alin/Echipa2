@@ -29,7 +29,7 @@ class BookingLogicTests(unittest.TestCase):
         Base.metadata.create_all(bind=engine)
         self.assertTrue(True)
 
-    def test_booking_endpoint_blocks_overlap_and_sets_resource_status(self):
+    def test_booking_endpoint_allows_non_overlapping_windows_and_blocks_overlap(self):
         with SessionLocal() as db:
             user = User(
                 name="Alice",
@@ -74,7 +74,7 @@ class BookingLogicTests(unittest.TestCase):
 
         with SessionLocal() as db:
             updated = db.get(Resource, resource.id)
-            self.assertEqual(updated.status, "in_utilizare")
+            self.assertEqual(updated.status, "disponibil")
 
         overlap_response = client.post(
             f"/resources/{resource.id}/bookings",
@@ -87,6 +87,33 @@ class BookingLogicTests(unittest.TestCase):
         )
         self.assertEqual(overlap_response.status_code, 409)
         self.assertIn("already exists", overlap_response.json()["detail"].lower())
+
+        separate_response = client.post(
+            f"/resources/{resource.id}/bookings",
+            json={
+                "start_at": (first_end + timedelta(minutes=30)).isoformat(),
+                "end_at": (first_end + timedelta(hours=1)).isoformat(),
+                "notes": "Separate interval",
+            },
+            cookies={"access_token": token},
+        )
+        self.assertEqual(separate_response.status_code, 201)
+        with SessionLocal() as db:
+            updated = db.get(Resource, resource.id)
+            self.assertEqual(updated.status, "disponibil")
+
+            updated.status = "mentenanta"
+            db.commit()
+
+        cancel_response = client.patch(
+            f"/resources/bookings/{response.json()['id']}/cancel",
+            cookies={"access_token": token},
+        )
+        self.assertEqual(cancel_response.status_code, 200)
+
+        with SessionLocal() as db:
+            updated = db.get(Resource, resource.id)
+            self.assertEqual(updated.status, "mentenanta")
 
 
 if __name__ == "__main__":

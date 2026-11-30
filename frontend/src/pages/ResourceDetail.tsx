@@ -15,6 +15,17 @@ function todayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
+function formatBookingDateTime(value: string): string {
+  const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value);
+  const date = new Date(hasTimezone ? value : `${value}Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${date.toLocaleDateString("ro-RO", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  })} ${date.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
 export default function ResourceDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -29,6 +40,8 @@ export default function ResourceDetail() {
 
   const [startDate, setStartDate] = useState(todayIso);
   const [endDate, setEndDate] = useState(todayIso);
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("12:00");
   const [notes, setNotes] = useState("");
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState("");
@@ -85,25 +98,28 @@ export default function ResourceDetail() {
     if (!id) return;
     setBookingError("");
 
-    if (!startDate || !endDate) {
-      setBookingError("Selectează data de început și data de sfârșit.");
+    if (!startDate || !endDate || !startTime || !endTime) {
+      setBookingError("Selectează datele și orele de început și de sfârșit.");
       return;
     }
-    if (endDate < startDate) {
-      setBookingError("Data de sfârșit nu poate fi anterioară datei de început.");
+    const startDateTime = new Date(`${startDate}T${startTime}:00`);
+    const endDateTime = new Date(`${endDate}T${endTime}:00`);
+    if (
+      Number.isNaN(startDateTime.getTime()) ||
+      Number.isNaN(endDateTime.getTime()) ||
+      endDateTime <= startDateTime
+    ) {
+      setBookingError("Data și ora de sfârșit trebuie să fie după data și ora de început.");
       return;
     }
-
-    const startAt = new Date(`${startDate}T08:00:00`).toISOString();
-    const endAt = new Date(`${endDate}T20:00:00`).toISOString();
 
     setBookingBusy(true);
     try {
       await api<Booking>(`/resources/${id}/bookings`, {
         method: "POST",
         body: JSON.stringify({
-          start_at: startAt,
-          end_at: endAt,
+          start_at: startDateTime.toISOString(),
+          end_at: endDateTime.toISOString(),
           notes: notes.trim() || null,
         }),
       });
@@ -276,6 +292,31 @@ export default function ResourceDetail() {
                     </label>
                   </div>
 
+                  <div className="booking-dates-row">
+                    <label className="field-label">
+                      <span>Ora început</span>
+                      <input
+                        className="input-control"
+                        type="time"
+                        step={900}
+                        value={startTime}
+                        onChange={(event) => setStartTime(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label className="field-label">
+                      <span>Ora sfârșit</span>
+                      <input
+                        className="input-control"
+                        type="time"
+                        step={900}
+                        value={endTime}
+                        onChange={(event) => setEndTime(event.target.value)}
+                        required
+                      />
+                    </label>
+                  </div>
+
                   <BookingCalendar
                     startDate={startDate}
                     endDate={endDate}
@@ -285,6 +326,10 @@ export default function ResourceDetail() {
                       setEndDate(nextEnd);
                     }}
                   />
+
+                  <p className="detail-description-text">
+                    Zilele marcate au deja o rezervare; alte intervale pot fi disponibile.
+                  </p>
 
                   <label className="field-label">
                     <span>Scop / observații (opțional)</span>
@@ -339,7 +384,7 @@ export default function ResourceDetail() {
                         <div key={booking.id} className="booking-item">
                           <div className="booking-item-info">
                             <strong>
-                              {formatDateRo(booking.start_at)} – {formatDateRo(booking.end_at)}
+                              {formatBookingDateTime(booking.start_at)} – {formatBookingDateTime(booking.end_at)}
                             </strong>
                             <span>
                               {ownerLabel}

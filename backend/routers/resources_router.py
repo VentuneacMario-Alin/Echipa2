@@ -369,7 +369,6 @@ def create_booking(
         status="confirmed",
     )
     db.add(booking)
-    resource.status = "in_utilizare"
     db.commit()
     db.refresh(booking)
     return booking
@@ -397,22 +396,6 @@ def cancel_booking(
         raise HTTPException(status_code=403, detail="You cannot cancel this booking.")
 
     booking.status = "cancelled"
-    resource = db.get(Resource, booking.resource_id)
-    if resource is not None:
-        active_booking = db.scalar(
-            select(Booking.id)
-            .where(
-                Booking.resource_id == resource.id,
-                Booking.status.in_(["pending", "confirmed", "active"]),
-                Booking.id != booking.id,
-                Booking.start_at < booking.end_at,
-                Booking.end_at > booking.start_at,
-            )
-            .limit(1)
-        )
-        if active_booking is None:
-            resource.status = "disponibil"
-
     db.commit()
     db.refresh(booking)
     return booking
