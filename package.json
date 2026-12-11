@@ -1,0 +1,10 @@
+{
+  "name": "echipa2",
+  "scripts": {
+    "test:e2e": "cypress run",
+    "cy:open": "cypress open"
+  },
+  "devDependencies": {
+    "cypress": "^16.5.1"
+  }
+}
